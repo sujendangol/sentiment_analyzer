@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sentiment Analyzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0d0d;
+    --surface: #161616;
+    --surface2: #1e1e1e;
+    --border: rgba(255,255,255,0.07);
+    --border-hover: rgba(255,255,255,0.14);
+    --text: #f0ede8;
+    --muted: #777;
+    --dim: #444;
+    --green: #4ade80;
+    --green-bg: rgba(74,222,128,0.08);
+    --green-border: rgba(74,222,128,0.25);
+    --red: #f87171;
+    --red-bg: rgba(248,113,113,0.08);
+    --red-border: rgba(248,113,113,0.25);
+    --accent: #a78bfa;
+    --accent-bg: rgba(167,139,250,0.1);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 3rem 1.5rem 5rem;
+  }
+
+  /* ── Header ── */
+  .header {
+    text-align: center;
+    margin-bottom: 3rem;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 16px 6px 10px;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 1.5rem;
+    letter-spacing: 0.06em;
+  }
+  .logo-dot {
+    width: 8px; height: 8px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: pulse 2s ease infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  h1 {
+    font-size: clamp(2.2rem, 5vw, 3.5rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    margin-bottom: 0.75rem;
+  }
+  h1 span { color: var(--accent); }
+
+  .subtitle {
+    font-size: 15px;
+    color: var(--muted);
+    max-width: 440px;
+    line-height: 1.6;
+    font-weight: 400;
+  }
+
+  /* ── Main container ── */
+  .container { width: 100%; max-width: 720px; }
+
+  /* ── Input card ── */
+  .input-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+
+  .field-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--dim);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 10px;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 110px;
+    background: var(--surface2);
+    border: 0.5px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    line-height: 1.6;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  textarea::placeholder { color: var(--dim); }
+  textarea:focus { border-color: var(--accent); }
+
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 0.5px solid transparent;
+    transition: all 0.15s;
+    outline: none;
+  }
+
+  .btn-primary {
+    flex: 1;
+    background: var(--accent);
+    color: #0d0d0d;
+    border-color: var(--accent);
+    letter-spacing: 0.02em;
+  }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border-color: var(--border);
+  }
+  .btn-ghost:hover { color: var(--text); border-color: var(--border-hover); }
+
+  .btn-danger {
+    background: var(--red-bg);
+    color: var(--red);
+    border-color: var(--red-border);
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .btn-danger:hover { opacity: 0.8; }
+
+  /* ── Stats ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 1.25rem;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+
+  .stat-box {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem;
+    text-align: center;
+  }
+
+  .stat-num {
+    font-size: 28px;
+    font-weight: 800;
+    font-family: 'DM Mono', monospace;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .stat-num.total { color: var(--accent); }
+  .stat-num.pos   { color: var(--green); }
+  .stat-num.neg   { color: var(--red); }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* ── Results ── */
+  .results-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+
+  .section-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--dim);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .clear-btn {
+    font-size: 12px;
+    color: var(--dim);
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: 'Syne', sans-serif;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: color 0.15s;
+  }
+  .clear-btn:hover { color: var(--red); }
+
+  .results-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--dim);
+    font-size: 14px;
+    border: 0.5px dashed var(--border);
+    border-radius: 14px;
+    line-height: 1.8;
+  }
+  .empty-icon { font-size: 2rem; display: block; margin-bottom: 0.5rem; }
+
+  /* ── Comment item ── */
+  .comment-item {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    animation: slideIn 0.3s ease forwards;
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  @keyframes slideIn {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .comment-item.positive { border-left: 2px solid var(--green); }
+  .comment-item.negative { border-left: 2px solid var(--red); }
+
+  .badge {
+    flex-shrink: 0;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 2px;
+  }
+  .badge-pos { background: var(--green-bg); color: var(--green); border: 0.5px solid var(--green-border); }
+  .badge-neg { background: var(--red-bg); color: var(--red); border: 0.5px solid var(--red-border); }
+
+  .comment-body { flex: 1; min-width: 0; }
+
+  .comment-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 13.5px;
+    color: var(--text);
+    line-height: 1.5;
+    word-break: break-word;
+  }
+
+  .comment-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+
+  .conf-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .conf-bar {
+    width: 64px; height: 4px;
+    border-radius: 2px;
+    background: var(--surface2);
+    overflow: hidden;
+  }
+  .conf-fill-pos { background: var(--green); height: 100%; border-radius: 2px; }
+  .conf-fill-neg { background: var(--red);   height: 100%; border-radius: 2px; }
+
+  .conf-label {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .score-chips {
+    display: flex;
+    gap: 6px;
+  }
+  .chip {
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+  .chip-pos { background: var(--green-bg); color: var(--green); }
+  .chip-neg { background: var(--red-bg);   color: var(--red); }
+
+  /* ── Loading spinner ── */
+  .loading-row {
+    display: flex; align-items: center; gap: 10px;
+    color: var(--muted); font-size: 13px;
+    padding: 12px 0;
+  }
+  .spinner {
+    width: 18px; height: 18px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.65s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    background: var(--surface2);
+    border: 0.5px solid var(--border);
+    color: var(--text);
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-size: 13px;
+    opacity: 0;
+    transition: all 0.3s ease;
+    pointer-events: none;
+    z-index: 100;
+    white-space: nowrap;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-dot"></div>
+    ML Model · TF-IDF + Logistic Regression
+  </div>
+  <h1>Sentiment <span>Detector</span></h1>
+  <p class="subtitle">
+    Classify comments as positive or Negative and remove negative comments accordingly.
+  </p>
+</div>
+
+<div class="container">
+
+  <!-- Input -->
+  <div class="input-card">
+    <div class="field-label">Enter a comment</div>
+    <textarea id="commentInput" placeholder="Type any comment here... e.g. 'This product is absolutely amazing!'" maxlength="2000"></textarea>
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="loadSample()">Load sample ↺</button>
+      <button class="btn btn-primary" id="analyzeBtn" onclick="analyzeComment()">Analyze sentiment →</button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-num total" id="totalCount">0</div>
+      <div class="stat-label">Total analyzed</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num pos" id="posCount">0</div>
+      <div class="stat-label">Positive</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num neg" id="negCount">0</div>
+      <div class="stat-label">Negative</div>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="results-header">
+    <div class="section-title">Results</div>
+    <button class="clear-btn" onclick="clearAll()">Clear all</button>
+  </div>
+
+  <div class="results-list" id="resultsList">
+    <div class="empty-state" id="emptyState">
+      <span class="empty-icon">💬</span>
+      No comments analyzed yet.<br>
+      Enter a comment above and click <strong>Analyze sentiment</strong>.
+    </div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  const SAMPLES = [
+    "This product is absolutely fantastic! Best purchase I've ever made.",
+    "Terrible quality. Broke after two days. Completely useless.",
+    "I love how easy this is to use. The design is beautiful!",
+    "Awful customer service. They ignored my complaint entirely.",
+    "Great value for money, very happy with this purchase.",
+    "Worst experience ever. Would not recommend to anyone.",
+    "Exceeded my expectations! Shipping was fast too.",
+    "This is garbage. Save your money and avoid this.",
+    "Outstanding quality. Highly recommend to everyone.",
+    "Absolutely horrible, total waste of money.",
+    "So happy with this. Will definitely buy again.",
+    "Completely unreliable. Stopped working after a day.",
+    "Brilliant! Simply brilliant. Worth every penny.",
+    "Never again. Absolute disaster from start to finish.",
+    "Great addition to my home. Very satisfied.",
+    "Defective out of the box. Very frustrating.",
+  ];
+
+  let sampleIdx = 0;
+  let comments   = [];
+  let posCount   = 0;
+  let negCount   = 0;
+
+  function loadSample() {
+    document.getElementById('commentInput').value = SAMPLES[sampleIdx % SAMPLES.length];
+    sampleIdx++;
+  }
+
+  async function analyzeComment() {
+    const text = document.getElementById('commentInput').value.trim();
+    if (!text) { showToast('Please enter a comment first.'); return; }
+
+    const btn = document.getElementById('analyzeBtn');
+    btn.disabled = true;
+    btn.textContent = 'Analyzing...';
+
+    const listEl   = document.getElementById('resultsList');
+    const emptyEl  = document.getElementById('emptyState');
+    if (emptyEl) emptyEl.remove();
+
+    const loadDiv = document.createElement('div');
+    loadDiv.className = 'loading-row';
+    loadDiv.innerHTML = '<div class="spinner"></div><span>Running ML model...</span>';
+    listEl.prepend(loadDiv);
+
+    try {
+      const res = await fetch('/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text })
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || 'Server error');
+      }
+
+      const data = await res.json();
+      loadDiv.remove();
+
+      const item = { ...data, id: Date.now() };
+      comments.unshift(item);
+      if (item.sentiment === 'positive') posCount++; else negCount++;
+
+      updateStats();
+      renderItem(item, listEl, true);
+      document.getElementById('commentInput').value = '';
+      showToast(`Classified as ${item.sentiment} (${item.confidence}% confidence)`);
+
+    } catch (e) {
+      loadDiv.remove();
+      showToast('Error: ' + e.message);
+    }
+
+    btn.disabled = false;
+    btn.textContent = 'Analyze sentiment →';
+  }
+
+  function updateStats() {
+    document.getElementById('totalCount').textContent = comments.length;
+    document.getElementById('posCount').textContent   = posCount;
+    document.getElementById('negCount').textContent   = negCount;
+  }
+
+  function renderItem(c, listEl, prepend) {
+    const isPos    = c.sentiment === 'positive';
+    const badgeCls = isPos ? 'badge-pos' : 'badge-neg';
+    const fillCls  = isPos ? 'conf-fill-pos' : 'conf-fill-neg';
+    const label    = isPos ? '+ Positive' : '− Negative';
+    const confW    = Math.round(c.confidence);
+
+    const div = document.createElement('div');
+    div.className = `comment-item ${c.sentiment}`;
+    div.id = `item-${c.id}`;
+
+    div.innerHTML = `
+      <span class="badge ${badgeCls}">${label}</span>
+      <div class="comment-body">
+        <div class="comment-text">${escHtml(c.text)}</div>
+        <div class="comment-meta">
+          <div class="conf-bar-wrap">
+            <div class="conf-bar"><div class="${fillCls}" style="width:${confW}%"></div></div>
+            <span class="conf-label">${c.confidence}%</span>
+          </div>
+          <div class="score-chips">
+            <span class="chip chip-pos">pos ${c.positive_score}%</span>
+            <span class="chip chip-neg">neg ${c.negative_score}%</span>
+          </div>
+        </div>
+      </div>
+      ${!isPos ? `<button class="btn btn-danger" onclick="deleteItem(${c.id})">Delete</button>` : ''}
+    `;
+
+    div.style.animationDelay = '0ms';
+    if (prepend) listEl.prepend(div); else listEl.appendChild(div);
+  }
+
+  function deleteItem(id) {
+    const el = document.getElementById(`item-${id}`);
+    if (!el) return;
+    el.style.transition = 'opacity 0.2s, transform 0.2s';
+    el.style.opacity    = '0';
+    el.style.transform  = 'translateX(14px)';
+    setTimeout(() => {
+      el.remove();
+      const idx = comments.findIndex(c => c.id === id);
+      if (idx !== -1) { negCount--; comments.splice(idx, 1); }
+      updateStats();
+      checkEmpty();
+    }, 220);
+  }
+
+  function clearAll() {
+    comments  = [];
+    posCount  = 0;
+    negCount  = 0;
+    updateStats();
+    const listEl = document.getElementById('resultsList');
+    listEl.innerHTML = `
+      <div class="empty-state" id="emptyState">
+        <span class="empty-icon">💬</span>
+        No comments analyzed yet.<br>
+        Enter a comment above and click <strong>Analyze sentiment</strong>.
+      </div>`;
+    showToast('All results cleared.');
+  }
+
+  function checkEmpty() {
+    if (comments.length === 0) {
+      const listEl = document.getElementById('resultsList');
+      listEl.innerHTML = `
+        <div class="empty-state" id="emptyState">
+          <span class="empty-icon">💬</span>
+          No comments analyzed yet.<br>
+          Enter a comment above and click <strong>Analyze sentiment</strong>.
+        </div>`;
+    }
+  }
+
+  function escHtml(str) {
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  let toastTimer;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+
+  // Allow Ctrl+Enter to analyze
+  document.getElementById('commentInput').addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') analyzeComment();
+  });
+</script>
+</body>
+</html>
